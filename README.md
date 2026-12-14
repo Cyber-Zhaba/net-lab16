@@ -25,3 +25,14 @@ ssh root@net1.yss.su "tmux kill-session -t web 2>/dev/null; cd /root/lab16 && tm
 ```
 ssh -t root@net1.yss.su tmux attach -t wallet
 ```
+
+## Атакер (флуд DP по 200 каждые 2 с)
+
+Собрать локально и запустить прямо в консоли (бьёт по кошельку DP):
+
+```
+make build
+./bin/attacker -target 45.9.75.158:9016 -to DP -sum 200 -interval 2s
+```
+
+Остановка — Ctrl-C.
