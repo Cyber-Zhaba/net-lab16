@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Кошельки — дашборд</title>
+</head>
+<body>
+
+<h1>Дашборд системы кошельков</h1>
+
+<p>
+  Адреса кошельков (по одному в строке, host:port):<br>
+  <textarea id="peers" rows="4" cols="40">net1.yss.su:9016
+net2.yss.su:9016
+net11.yss.su:9016</textarea><br>
+  <button onclick="connectAll()">Подключить</button>
+</p>
+
+<h2>Состояние</h2>
+<table border="1" id="accounts">
+  <tr><th>Счёт</th><th>Пользователь</th><th>Баланс</th></tr>
+</table>
+
+<p>
+  Денег в системе: <b id="total">—</b>
+  (на старте: <span id="baseline">—</span>)<br>
+  <b id="alert" style="color:red"></b>
+</p>
+
+<p>
+  Переводов всего: <b id="count">0</b> &nbsp;
+  Интенсивность: <b id="rate">0</b> оп/сек
+</p>
+
+<h2>Кто кому сколько перевёл</h2>
+<table border="1" id="transfers">
+  <tr><th>Время</th><th>От</th><th>Кому</th><th>Сумма</th></tr>
+</table>
+
+<script>
+var conns = {};          // url -> WebSocket
+var states = {};         // account -> {user, balance, logs}
+var baseline = null;     // суммарные деньги при первом полном опросе
+var prevCount = 0;       // число переводов на прошлом тике (для интенсивности)
+
+function connectAll() {
+  // Закрыть старые соединения.
+  for (var u in conns) { try { conns[u].close(); } catch (e) {} }
+  conns = {}; states = {}; baseline = null;
+
+  var urls = document.getElementById("peers").value.split("\n");
+  urls.forEach(function (raw) {
+    var addr = raw.trim();
+    if (!addr) return;
+    var url = "ws://" + addr + "/ws";
+    var ws = new WebSocket(url);
+    ws.onmessage = function (ev) {
+      var m = JSON.parse(ev.data);
+      if (m.type === "state_ok") {
+        states[m.account] = { user: m.user, balance: m.balance, logs: m.logs || [] };
+      }
+    };
+    conns[url] = ws;
+  });
+}
+
+// Раз в 2 секунды опрашиваем все кошельки и перерисовываем картину.
+setInterval(function () {
+  for (var u in conns) {
+    var ws = conns[u];
+    if (ws.readyState === 1) ws.send(JSON.stringify({ type: "state" }));
+  }
+  render();
+}, 2000);
+
+function render() {
+  var accs = Object.keys(states).sort();
+
+  // Таблица балансов и суммарные деньги.
+  var at = document.getElementById("accounts");
+  at.innerHTML = "<tr><th>Счёт</th><th>Пользователь</th><th>Баланс</th></tr>";
+  var total = 0;
+  accs.forEach(function (a) {
+    var s = states[a];
+    total += s.balance;
+    var row = at.insertRow(-1);
+    row.insertCell(-1).textContent = a;
+    row.insertCell(-1).textContent = s.user;
+    row.insertCell(-1).textContent = s.balance;
+  });
+
+  document.getElementById("total").textContent = total;
+  if (baseline === null && accs.length > 0) {
+    baseline = total;
+    document.getElementById("baseline").textContent = baseline;
+  }
+
+  // Переводы: канонично считаем по зачислениям (положительные записи),
+  // чтобы не учитывать каждый перевод дважды (списание + зачисление).
+  var credits = [];
+  accs.forEach(function (a) {
+    states[a].logs.forEach(function (e) {
+      if (e.sum > 0) credits.push(e);
+    });
+  });
+  credits.sort(function (x, y) { return x.timestamp < y.timestamp ? -1 : 1; });
+
+  document.getElementById("count").textContent = credits.length;
+  // Интенсивность — прирост числа переводов за 2-секундный тик.
+  var rate = ((credits.length - prevCount) / 2).toFixed(1);
+  if (rate < 0) rate = 0;
+  document.getElementById("rate").textContent = rate;
+  prevCount = credits.length;
+
+  var tt = document.getElementById("transfers");
+  tt.innerHTML = "<tr><th>Время</th><th>От</th><th>Кому</th><th>Сумма</th></tr>";
+  for (var i = credits.length - 1; i >= 0; i--) {
+    var e = credits[i];
+    var row = tt.insertRow(-1);
+    row.insertCell(-1).textContent = e.timestamp;
+    row.insertCell(-1).textContent = e.from;
+    row.insertCell(-1).textContent = e.to;
+    row.insertCell(-1).textContent = e.sum;
+    if (e.from === "hacker") row.style.background = "#ffcccc";
+  }
+
+  // Обнаружение накрутки: суммарные деньги выросли относительно старта.
+  var alert = document.getElementById("alert");
+  if (baseline !== null && total > baseline) {
+    alert.textContent = "ВНИМАНИЕ: обнаружена накрутка! В систему влито " +
+      (total - baseline) + " из ниоткуда.";
+  } else {
+    alert.textContent = "";
+  }
+}
+</script>
+
+</body>
+</html>

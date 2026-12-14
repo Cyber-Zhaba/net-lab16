@@ -1,14 +1,5 @@
-// Команда wallet — «кошелёк» децентрализованной платёжной системы (лаба 16).
-//
-// Один процесс = один счёт. Кошелёк:
-//   - принимает подключения по WebSocket на /ws (клиент, соседние кошельки, дашборд);
-//   - при старте опрашивает жёстко заданный список серверов и запоминает,
-//     на каком адресе какой счёт (обнаружение соседей);
-//   - проводит переводы: списывает у себя и зачисляет получателю;
-//   - ведёт журнал транзакций в памяти (за сессию, без записи в файл).
-//
-// Система намеренно дырявая: зачисление (credit) принимается без проверки
-// отправителя, поэтому счёт можно «надуть» прямым credit'ом (демонстрация атаки).
+// Команда wallet — кошелёк децентрализованной платёжной системы (лаба 16).
+// Один процесс = один счёт. Связь с клиентом, соседями и дашбордом по WebSocket.
 package main
 
 import (
@@ -23,30 +14,25 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-// defaultPeers — жёстко заданный список адресов, на которых могут крутиться
-// кошельки (требование: список серверов захардкожен в коде). Для локального
-// запуска переопределяется флагом -peers.
+// Захардкоженный список серверов; переопределяется флагом -peers.
 var defaultPeers = []string{
 	"185.104.251.226:9016", // net1.yss.su
 	"185.102.139.161:9016", // net2.yss.su
 	"185.102.139.168:9016", // net3.yss.su
 }
 
-// Wallet — состояние одного кошелька.
 type Wallet struct {
 	account  string
 	user     string
 	password string
 
-	mu      sync.Mutex          // защищает balance, logs, peers
-	balance int64               // текущий остаток
-	logs    []proto.LogEntry    // журнал за сессию
-	peers   map[string]string   // счёт соседа -> адрес host:port
+	mu      sync.Mutex
+	balance int64
+	logs    []proto.LogEntry
+	peers   map[string]string // счёт соседа -> адрес host:port
 }
 
 var upgrader = websocket.Upgrader{
-	// Клиент и дашборд открываются как статические HTML с другого адреса,
-	// поэтому происхождение не ограничиваем.
 	CheckOrigin: func(r *http.Request) bool { return true },
 }
 
@@ -56,7 +42,7 @@ func main() {
 	password := flag.String("password", "", "пароль для входа клиента")
 	amount := flag.Int64("amount", 0, "начальная сумма на счёте")
 	addr := flag.String("addr", ":9016", "адрес прослушивания WebSocket")
-	peersFlag := flag.String("peers", "", "список адресов кошельков через запятую (по умолчанию — захардкоженный)")
+	peersFlag := flag.String("peers", "", "список адресов кошельков через запятую")
 	flag.Parse()
 
 	if *account == "" || *user == "" {
@@ -98,8 +84,7 @@ func splitPeers(s string) []string {
 }
 
 // discover опрашивает список серверов и заполняет карту «счёт -> адрес».
-// Повторяет несколько раундов, чтобы найти кошельки, поднятые чуть позже.
-// Регулярного сканирования нет — только стартовое обнаружение.
+// Только стартовое обнаружение, без регулярного сканирования.
 func (w *Wallet) discover(peers []string) {
 	for round := 0; round < 15; round++ {
 		missing := 0
@@ -113,7 +98,7 @@ func (w *Wallet) discover(peers []string) {
 				continue
 			}
 			if resp.Account == w.account {
-				continue // это мы сами
+				continue
 			}
 			w.mu.Lock()
 			if w.peers[resp.Account] == "" {
@@ -144,9 +129,6 @@ func (w *Wallet) knowsAddr(addr string) bool {
 	return false
 }
 
-// handleWS обслуживает одно WebSocket-соединение: читает сообщения и
-// отвечает в зависимости от их типа. На одном соединении может прийти
-// несколько запросов (клиент: auth, затем transfer).
 func (w *Wallet) handleWS(rw http.ResponseWriter, r *http.Request) {
 	conn, err := upgrader.Upgrade(rw, r, nil)
 	if err != nil {
@@ -159,7 +141,7 @@ func (w *Wallet) handleWS(rw http.ResponseWriter, r *http.Request) {
 	for {
 		var m proto.Msg
 		if err := conn.ReadJSON(&m); err != nil {
-			return // соединение закрыто
+			return
 		}
 		switch m.Type {
 		case "auth":
@@ -213,9 +195,7 @@ func (w *Wallet) handleWS(rw http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// transfer выполняет перевод с нашего счёта на счёт to.
-// Порядок: проверить остаток -> найти адрес получателя -> послать ему credit
-// -> при успехе списать у себя. Возвращает новый баланс.
+// transfer: проверить остаток, найти получателя, послать ему credit, списать у себя.
 func (w *Wallet) transfer(to string, sum int64) (int64, error) {
 	if sum <= 0 {
 		return 0, errMsg("сумма должна быть положительной")
@@ -248,8 +228,6 @@ func (w *Wallet) transfer(to string, sum int64) (int64, error) {
 	return bal, nil
 }
 
-// credit зачисляет сумму на наш счёт (вызывается соседним кошельком или,
-// из-за дыры, кем угодно).
 func (w *Wallet) credit(from, to string, sum int64) error {
 	if to != w.account {
 		return errMsg("это не мой счёт")
@@ -266,7 +244,7 @@ func (w *Wallet) credit(from, to string, sum int64) error {
 	return nil
 }
 
-// appendLog добавляет запись в журнал. Вызывать под удержанным w.mu.
+// appendLog вызывать под удержанным w.mu.
 func (w *Wallet) appendLog(from, to string, sum int64) {
 	w.logs = append(w.logs, proto.LogEntry{
 		From: from, To: to, Sum: sum,
@@ -274,8 +252,7 @@ func (w *Wallet) appendLog(from, to string, sum int64) {
 	})
 }
 
-// rpc открывает отдельное WebSocket-соединение к адресу, шлёт одно сообщение
-// и читает один ответ. Используется для info и credit между кошельками.
+// rpc: одно соединение, один запрос, один ответ (для info и credit).
 func rpc(addr string, req proto.Msg) (proto.Msg, error) {
 	conn, _, err := websocket.DefaultDialer.Dial("ws://"+addr+"/ws", nil)
 	if err != nil {

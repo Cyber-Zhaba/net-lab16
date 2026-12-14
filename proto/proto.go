@@ -1,39 +1,22 @@
-// Package proto — формат сообщений протокола системы кошельков.
-//
-// Вся связь (клиент ↔ кошелёк, кошелёк ↔ кошелёк, дашборд ↔ кошелёк) идёт
-// по WebSocket; тело каждого сообщения — один JSON-объект структуры Msg.
-// Поле Type задаёт вид сообщения, остальные поля заполняются по смыслу.
+// Package proto — формат сообщений протокола. Вся связь по WebSocket,
+// тело сообщения — один JSON-объект Msg, вид задаётся полем Type.
 package proto
 
-// LogEntry — одна запись журнала транзакций кошелька.
-// Журнал живёт только в памяти текущей сессии и в файл не пишется.
+// LogEntry — запись журнала транзакций (живёт в памяти сессии).
 type LogEntry struct {
-	From string `json:"from"`      // счёт отправителя
-	To   string `json:"to"`        // счёт получателя
-	Time string `json:"timestamp"` // момент операции, RFC3339 (UTC)
-	Sum  int64  `json:"sum"`       // сумма; для списания со своего счёта — со знаком минус
+	From string `json:"from"`
+	To   string `json:"to"`
+	Time string `json:"timestamp"`
+	Sum  int64  `json:"sum"` // для списания со своего счёта — со знаком минус
 }
 
-// Msg — единое сообщение протокола. В каждом конкретном сообщении заполнена
-// лишь часть полей, какая именно — определяет Type.
+// Msg — сообщение протокола; в каждом заполнена лишь часть полей.
 //
-// Виды сообщений:
-//
-//	Клиент → кошелёк:
-//	  {type:"auth",     password}              → auth_ok | error
-//	  {type:"transfer", to, sum}               → transfer_ok | error
-//	Кошелёк → клиент:
-//	  {type:"auth_ok",     account, user, balance}
-//	  {type:"transfer_ok", balance}
-//	  {type:"error",       message}
-//	Кошелёк → кошелёк:
-//	  {type:"info"}                            → info_ok (для обнаружения соседей)
-//	  {type:"info_ok", account, user}
-//	  {type:"credit",  from, to, sum}          → credit_ok | error (зачисление получателю)
-//	  {type:"credit_ok"}
-//	Дашборд → кошелёк:
-//	  {type:"state"}                           → state_ok (баланс и журнал)
-//	  {type:"state_ok", account, user, balance, logs}
+//	auth{password} / transfer{to,sum}            клиент → кошелёк
+//	auth_ok{account,user,balance} / transfer_ok{balance} / error{message}
+//	info{} / info_ok{account,user}               обнаружение соседей
+//	credit{from,to,sum} / credit_ok              зачисление получателю
+//	state{} / state_ok{account,user,balance,logs}  запрос дашборда
 type Msg struct {
 	Type     string     `json:"type"`
 	Password string     `json:"password,omitempty"`
