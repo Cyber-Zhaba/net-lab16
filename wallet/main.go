@@ -1,5 +1,3 @@
-// Команда wallet — кошелёк децентрализованной платёжной системы (лаба 16).
-// Один процесс = один счёт. Связь с клиентом, соседями и дашбордом по WebSocket.
 package main
 
 import (
@@ -14,7 +12,6 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-// Захардкоженный список серверов; переопределяется флагом -peers.
 var defaultPeers = []string{
 	"185.104.251.226:9016", // net1.yss.su
 	"185.102.139.161:9016", // net2.yss.su
@@ -29,7 +26,7 @@ type Wallet struct {
 	mu      sync.Mutex
 	balance int64
 	logs    []proto.LogEntry
-	peers   map[string]string // счёт соседа -> адрес host:port
+	peers   map[string]string
 }
 
 var upgrader = websocket.Upgrader{
@@ -83,8 +80,6 @@ func splitPeers(s string) []string {
 	return out
 }
 
-// discover опрашивает список серверов и заполняет карту «счёт -> адрес».
-// Только стартовое обнаружение, без регулярного сканирования.
 func (w *Wallet) discover(peers []string) {
 	for round := 0; round < 15; round++ {
 		missing := 0
@@ -195,7 +190,6 @@ func (w *Wallet) handleWS(rw http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// transfer: проверить остаток, найти получателя, послать ему credit, списать у себя.
 func (w *Wallet) transfer(to string, sum int64) (int64, error) {
 	if sum <= 0 {
 		return 0, errMsg("сумма должна быть положительной")
@@ -244,7 +238,6 @@ func (w *Wallet) credit(from, to string, sum int64) error {
 	return nil
 }
 
-// appendLog вызывать под удержанным w.mu.
 func (w *Wallet) appendLog(from, to string, sum int64) {
 	w.logs = append(w.logs, proto.LogEntry{
 		From: from, To: to, Sum: sum,
@@ -252,7 +245,6 @@ func (w *Wallet) appendLog(from, to string, sum int64) {
 	})
 }
 
-// rpc: одно соединение, один запрос, один ответ (для info и credit).
 func rpc(addr string, req proto.Msg) (proto.Msg, error) {
 	conn, _, err := websocket.DefaultDialer.Dial("ws://"+addr+"/ws", nil)
 	if err != nil {
