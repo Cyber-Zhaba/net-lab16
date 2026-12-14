@@ -1,0 +1,879 @@
+\documentclass[a4paper, 14pt]{extarticle}
+\usepackage{geometry}
+\geometry{a4paper,tmargin=2cm,bmargin=2cm,lmargin=3cm,rmargin=1.5cm}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setsansfont{Liberation Sans}
+\setmonofont{Liberation Mono}
+\usepackage[english, main=russian]{babel}
+\usepackage{textcomp}
+\usepackage{indentfirst}
+\setlength{\parindent}{1.25cm}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{graphicx}
+\graphicspath{ {./} {./images/} }
+\usepackage{float}
+\usepackage[section]{placeins}
+% Значения по умолчанию требуют, чтобы текст занимал не меньше 80 % страницы,
+% а иллюстрация внизу — не больше 30 %. Из-за этого крупный рисунок не
+% помещался на своей странице и уезжал, оставляя её наполовину пустой.
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.95}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+\usepackage{wrapfig}
+% \sloppy не используется намеренно: он снимает штраф за разреженные строки
+% целиком, и абзац с длинным неразрывным словом разгоняется пробелами вдвое
+% шире нормальных. \emergencystretch включается только там, где иначе строка
+% вышла бы за поле.
+\setlength{\emergencystretch}{3em}
+\clubpenalty=10000
+\widowpenalty=10000
+\usepackage{enumitem}
+\setlist[enumerate,1]{label=\arabic*., leftmargin=1.25cm, itemsep=0pt, parsep=0pt}
+\setlist[itemize]{label={---}, leftmargin=1.25cm, itemsep=0pt, parsep=0pt}
+\usepackage{caption}
+\usepackage{hyperref}
+\hypersetup {unicode=true}
+\DeclareCaptionLabelSeparator*{emdash}{~--- }
+\captionsetup[figure]{labelsep=emdash,font=onehalfspacing,position=bottom,name=Рисунок}
+\captionsetup[table]{labelsep=emdash,font=onehalfspacing,position=top,name=Таблица,singlelinecheck=false,justification=raggedright}
+\usepackage{listings}
+\usepackage{xcolor}
+
+% Палитра подсветки. Тона различаются не только цветом, но и светлотой,
+% поэтому листинг остаётся читаемым и на чёрно-белой печати.
+\definecolor{lstkeyword}{RGB}{0,0,139}
+\definecolor{lststring}{RGB}{139,0,0}
+\definecolor{lstlineno}{RGB}{130,130,130}
+
+% Встроенный диалект C++ в listings старше стандарта: auto, nullptr, override
+% и прочее он не знает. Расширяем его, а не подменяем, чтобы сохранить разбор
+% строк, комментариев и препроцессора.
+\lstdefinelanguage[modern]{C++}[ISO]{C++}{%
+  morekeywords={%
+    auto,nullptr,constexpr,consteval,constinit,noexcept,override,final,%
+    decltype,static_assert,thread_local,alignas,alignof,concept,requires,%
+    co_await,co_yield,co_return,import,module,%
+    Q_OBJECT,Q_SLOTS,Q_SIGNALS,Q_PROPERTY,signals,slots,emit%
+  }%
+}
+
+\lstset{
+  basicstyle=\ttfamily\small\setstretch{1.0},
+  keywordstyle=\bfseries\color{lstkeyword},
+  % Комментарии не выделяются ни цветом, ни начертанием. listings применяет
+  % стиль только к символам своего алфавита, кириллица в него не входит:
+  % цветной commentstyle красит в смешанном комментарии одну латиницу, и текст
+  % рябит двумя цветами. extendedchars=true включает кириллицу в алфавит, но
+  % при этом теряет пробелы между русскими словами, а alsoletter с кириллицей
+  % не собирается вовсе. Однородный комментарий лучше пёстрого.
+  commentstyle=,
+  stringstyle=\color{lststring},
+  numberstyle=\scriptsize\color{lstlineno},
+  identifierstyle=,
+  breakatwhitespace=false,
+  breaklines=true,
+  captionpos=t,
+  inputencoding=utf8,
+  frame=single,
+  keepspaces=true,
+  numbers=left,
+  numbersep=7pt,
+  aboveskip=0.7\baselineskip,
+  belowskip=0.4\baselineskip,
+  postbreak=\mbox{\textcolor{lstlineno}{$\hookrightarrow$}\space},
+  xleftmargin=25pt,
+  xrightmargin=25pt,
+  showspaces=false,
+  showstringspaces=false,
+  showtabs=false,
+  stepnumber=1,
+  tabsize=2,
+}
+\renewcommand{\lstlistingname}{Листинг}
+\captionsetup[lstlisting]{labelsep=emdash,font=onehalfspacing,position=top,singlelinecheck=false,justification=raggedright}
+\usepackage{amsthm,amsfonts,amsmath,amssymb,amscd}
+\usepackage{mathtools}
+\usepackage{unicode-math}
+\setmathfont{TeX Gyre Termes Math}
+\usepackage[perpage]{footmisc}
+\usepackage{tabularx}
+\usepackage{titlesec}
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}
+\titleformat{\section}{\fontsize{14pt}{18pt}\selectfont\bfseries}{}{0em}{\thesection. }
+\titleformat{\subsection}{\fontsize{14pt}{18pt}\selectfont\bfseries}{}{0em}{\thesubsection. }
+\titleformat{\subsubsection}{\fontsize{14pt}{18pt}\selectfont\bfseries}{}{0em}{\thesubsubsection. }
+\titlespacing*{\section}{1.25cm}{1ex plus 0.3ex minus 0.2ex}{0.6ex plus 0.2ex minus 0.1ex}
+\titlespacing*{\subsection}{1.25cm}{1ex plus 0.3ex minus 0.2ex}{0.6ex plus 0.2ex minus 0.1ex}
+\titlespacing*{\subsubsection}{1.25cm}{1ex plus 0.3ex minus 0.2ex}{0.6ex plus 0.2ex minus 0.1ex}
+\usepackage{tocloft}
+\addto\captionsrussian{%
+  \renewcommand{\contentsname}{СОДЕРЖАНИЕ}%
+}
+\renewcommand{\cfttoctitlefont}{\hfill\fontsize{14pt}{18pt}\selectfont\bfseries}
+\renewcommand{\cftaftertoctitle}{\hfill\null}
+\setlength{\cftbeforesecskip}{0pt}
+\renewcommand{\cftsecaftersnum}{.}
+\renewcommand{\cftsubsecaftersnum}{.}
+\renewcommand{\cftsubsubsecaftersnum}{.}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftdotsep}{1}
+\cftsetpnumwidth{0.7em}
+\cftsetrmarg{1em}
+\renewcommand{\cftsecfont}{\mdseries}
+\renewcommand{\cftsecpagefont}{\mdseries}
+\renewcommand{\cftsubsecfont}{\mdseries}
+\renewcommand{\cftsubsubsecfont}{\mdseries}
+% Ширина поля номера в оглавлении измеряется по шрифту, а не задаётся
+% константой: при фиксированных 1.5em номер 2.10. не помещается и печатается
+% поверх названия главы, а у остальных пропадает пробел после точки.
+\setlength{\cftsecindent}{0em}
+\setlength{\cftsubsecindent}{0em}
+\setlength{\cftsubsubsecindent}{0em}
+\settowidth{\cftsecnumwidth}{\cftsecfont 9.\enspace}
+\settowidth{\cftsubsecnumwidth}{\cftsubsecfont 9.99.\enspace}
+\settowidth{\cftsubsubsecnumwidth}{\cftsubsubsecfont 9.99.99.\enspace}
+
+\newcommand{\sigline}[3][4cm]{%
+  \begin{tabular}[t]{@{}c@{}}%
+    \makebox[#1][c]{\strut #2} \\[-1em]%
+    \rule{#1}{0.4pt} \\[-1em]%
+    {\scriptsize #3}%
+  \end{tabular}%
+}
+
+% Ширины шапки титульного листа. Колонка эмблемы задаётся явно, ширина
+% текстовой части — остаток от текстового поля за вычетом рамки и отбивок,
+% поэтому шапка не может вылезти за рамку при смене полей страницы.
+\newlength{\ptpemblemwidth}
+\newlength{\ptpheadwidth}
+\newlength{\ptpheadpad}
+\setlength{\ptpemblemwidth}{0.14\textwidth}
+\setlength{\ptpheadpad}{4pt}
+\setlength{\ptpheadwidth}{%
+  \dimexpr\textwidth-\ptpemblemwidth-4\ptpheadpad-3\arrayrulewidth\relax}
+
+\newcommand{\ptpfieldw}[4][4.5cm]{%
+  \par\noindent
+  \makebox[#1][l]{#2}%
+  \begin{tabular}[t]{@{}c@{}}%
+    \makebox[#4][c]{#3} \\[-1.05em]%
+    \rule{#4}{0.4pt}%
+  \end{tabular}\par}
+
+\newcommand{\ptpfield}[3][4.5cm]{%
+  \ptpfieldw[#1]{#2}{#3}{\dimexpr\textwidth-#1\relax}}
+
+\newcommand{\ptpfieldnote}[4][4.5cm]{%
+  \ptpfield[#1]{#2}{#3}%
+  \par\vspace{-0.45em}%
+  % \noindent обязателен: иначе к строке подписи прибавляется абзацный отступ,
+  % и она ровно на \parindent выходит за правое поле.
+  \noindent\hspace*{#1}%
+  \makebox[\dimexpr\textwidth-#1\relax][c]{\footnotesize\itshape #4}\par}
+
+\newcommand{\ptpfieldpar}[3][4.5cm]{%
+  \par\noindent
+  \makebox[#1][l]{#2}%
+  \begin{tabular}[t]{@{}c@{}}%
+    \parbox{\dimexpr\textwidth-#1\relax}{\centering #3} \\[-0.55em]%
+    \rule{\dimexpr\textwidth-#1\relax}{0.4pt}%
+  \end{tabular}\par}
+
+% Блок подписи: метка слева, две подписи прижаты к правому полю.
+% Через tabularx с колонкой X это не работало — при длинной метке
+% («Руководитель практики от кафедры») колонка схлопывалась, и подписи
+% уезжали за правое поле. Здесь ширина подписей фиксирована, а \hfill
+% забирает остаток, поэтому правые края блоков всегда совпадают.
+\newcommand{\ptpsig}[3]{%
+  \par\noindent
+  #1\hfill
+  \sigline[3.8cm]{}{\itshape подпись, дата}%
+  \hspace{0.5cm}%
+  \sigline[3.8cm]{#2}{\itshape #3}\par}
+
+\begin{document}
+
+\begin{titlepage}
+\thispagestyle{empty}
+\newpage
+
+% --- Шапка ---
+\vspace*{-60pt}
+\hspace{-65pt}
+\begin{minipage}{0.3\textwidth}
+\hspace*{-20pt}\centering
+\includegraphics[width=\textwidth]{emblem}
+\end{minipage}
+\begin{minipage}{0.67\textwidth}\small \textbf{\vspace*{-0.7ex}
+\hspace*{-6pt}\centerline{Министерство науки и высшего образования Российской Федерации}
+\vspace*{-0.7ex}
+\centerline{Федеральное государственное бюджетное образовательное учреждение }
+\vspace*{-0.7ex}
+\centerline{высшего образования}
+\vspace*{-0.7ex}
+\centerline{<<Московский государственный технический университет}
+\vspace*{-0.7ex}
+\centerline{имени Н.Э. Баумана>>}
+\vspace*{-0.7ex}
+\centerline{(национальный исследовательский университет}
+\vspace*{-0.7ex}
+\centerline{(МГТУ им. Н.Э. Баумана}}\end{minipage}
+
+% --- Полосы ---
+\vspace{-25pt}
+\hspace{-35pt}\rule{\textwidth}{2.3pt}
+
+\vspace*{-20.3pt}
+\hspace{-35pt}\rule{\textwidth}{0.4pt}
+
+% --- Факультет и кафедра ---
+\vspace{1.5ex}
+\hspace{-35pt} \noindent \small ФАКУЛЬТЕТ\hspace{80pt} «Информатика и системы управления»
+
+\vspace*{-16pt}
+\hspace{47pt}\rule{0.83\textwidth}{0.4pt}
+
+\vspace{0.5ex}
+\hspace{-35pt} \noindent \small КАФЕДРА\hspace{50pt} «Теоретическая информатика и компьютерные технологии»
+
+\vspace*{-16pt}
+\hspace{30pt}\rule{0.866\textwidth}{0.4pt}
+
+% --- Название работы ---
+\vspace{6em}
+
+\begin{center}
+\Large {\bf Отчёт по лабораторной работе № 16} \\
+\large «Децентрализованная система хранения, перевода и учёта денежных средств»
+\end{center}\normalsize
+
+% --- Подписи (tabularx) ---
+\vfill
+
+\noindent
+\begin{tabularx}{\textwidth}{@{}l X c c@{}}
+    Студент \quad \sigline[2.5cm]{ИУ9-32Б}{(Группа)} & & \sigline{}{(Подпись, дата)} & \sigline{А. С. Булдаков}{(И.О. Фамилия)} \\ [1.5cm]
+    Преподаватель & & \sigline{}{(Подпись, дата)} & \sigline{Д. П. Посевин}{(И.О. Фамилия)} \\
+\end{tabularx}
+
+% --- Год ---
+\begin{center}
+\textsl{2026 г.}
+\end{center}
+
+\end{titlepage}
+
+\setcounter{page}{2}
+
+\section{Цель работы}
+
+Разработать распределённую систему кошельков без центрального сервера. Кошелёк — программа на Go, по одному экземпляру на каждом из трёх VDS. Кошельки находят друг друга по заданному списку серверов, принимают и отправляют переводы и ведут журнал операций. Пользователь входит в свой кошелёк через HTML-клиент и переводит деньги на чужой счёт. Дашборд показывает состояние всей системы. Всё взаимодействие идёт по WebSocket.
+
+Требования:
+
+\begin{enumerate}
+  \item Кошелёк запускается с параметрами: номер счёта, пользователь, пароль, начальная сумма.
+  \item В коде кошелька задан список серверов. При старте кошелёк опрашивает их и хранит в памяти карту «номер счёта → адрес».
+  \item Клиент входит в кошелёк по IP сервера и паролю, в личном кабинете указывает счёт получателя и сумму.
+  \item При переводе кошелёк отправителя подключается к кошельку получателя, тот проверяет номер счёта, после чего сумма списывается у отправителя и зачисляется получателю.
+  \item Баланс не может уйти в минус.
+  \item Журнал хранится в памяти за текущий запуск. Запись содержит поля \texttt{\small from}, \texttt{\small to}, \texttt{\small timestamp}, \texttt{\small sum}, у списания сумма со знаком минус.
+  \item Дашборд показывает балансы, переводы, журналы, сумму денег в системе и интенсивность переводов.
+\end{enumerate}
+
+\begin{table}[htb]
+    \caption{Узлы системы}
+    \centering
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|l|}
+\hline
+Узел & Адрес & Программа & Счёт & Порт \\
+\hline
+net1.yss.su & 185.\allowbreak 104.\allowbreak 251.\allowbreak 226 & \texttt{\small wallet}, \texttt{\small webserver} & \texttt{\small eric} & 9016, 8080 \\
+\hline
+net2.yss.su & 185.\allowbreak 102.\allowbreak 139.\allowbreak 161 & \texttt{\small wallet} & \texttt{\small iki} & 9016 \\
+\hline
+net11.\allowbreak yss.\allowbreak su & 45.9.75.158 & \texttt{\small wallet} & \texttt{\small DP} & 9016 \\
+\hline
+\end{tabularx}
+\end{table}
+
+У всех кошельков пароль \texttt{\small bibbob} и начальная сумма 1000. Список серверов в коде указывает на net1–net3. Сервер net3 недоступен, поэтому третий кошелёк работает на net11, а список серверов передаётся параметром \texttt{\small -peers}.
+
+\section{Протокол}
+
+Сообщения — JSON-объекты в текстовых кадрах WebSocket, тип задаётся полем \texttt{\small type}. Кошелёк принимает соединения по пути \texttt{\small /ws}.
+
+\begin{table}[htb]
+    \caption{Сообщения протокола}
+    \centering
+\begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+\hline
+Отправитель & \texttt{\small type} & Поля запроса & Ответ \\
+\hline
+клиент & \texttt{\small auth} & \texttt{\small password} & \texttt{\small auth\_ok} (\texttt{\small account}, \texttt{\small user}, \texttt{\small balance}) или \texttt{\small error} \\
+\hline
+клиент & \texttt{\small transfer} & \texttt{\small to}, \texttt{\small sum} & \texttt{\small transfer\_\allowbreak ok} (\texttt{\small balance}) или \texttt{\small error} \\
+\hline
+кошелёк & \texttt{\small info} & — & \texttt{\small info\_ok} (\texttt{\small account}, \texttt{\small user}) \\
+\hline
+кошелёк & \texttt{\small credit} & \texttt{\small from}, \texttt{\small to}, \texttt{\small sum} & \texttt{\small credit\_ok} или \texttt{\small error} \\
+\hline
+клиент, дашборд & \texttt{\small state} & — & \texttt{\small state\_ok} (\texttt{\small account}, \texttt{\small user}, \texttt{\small balance}, \texttt{\small logs}) \\
+\hline
+\end{tabularx}
+\end{table}
+
+Перевод выполняется в таком порядке:
+
+\begin{enumerate}
+  \item Кошелёк отправителя проверяет, что сумма положительна и не больше баланса.
+  \item По карте соседей находит адрес кошелька получателя.
+  \item Отправляет ему \texttt{\small credit}.
+  \item Получатель проверяет, что \texttt{\small to} — его счёт, зачисляет сумму, добавляет в журнал запись с \texttt{\small +sum} и отвечает \texttt{\small credit\_ok}.
+  \item Отправитель списывает сумму и добавляет в журнал запись с \texttt{\small −sum}.
+\end{enumerate}
+
+\section{Листинги}
+
+Исходный код системы приведён в листингах 1–16:
+
+\begin{itemize}
+  \item листинг 1 — структуры сообщения и записи журнала, общие для кошелька и фронтендов;
+  \item листинги 2–9 — кошелёк: состояние, параметры запуска, обнаружение соседей, обработка сообщений, перевод, зачисление, обращение к другому кошельку;
+  \item листинг 10 — веб"=сервер, который раздаёт страницы клиента и дашборда;
+  \item листинги 11–13 — сценарий клиента;
+  \item листинги 14–16 — сценарий дашборда.
+\end{itemize}
+
+\begin{lstlisting}[caption={Протокол proto/proto.go},float=htbp]
+package proto
+
+type LogEntry struct {
+	From string `json:"from"`
+	To   string `json:"to"`
+	Time string `json:"timestamp"`
+	Sum  int64  `json:"sum"`
+}
+
+type Msg struct {
+	Type     string     `json:"type"`
+	Password string     `json:"password,omitempty"`
+	From     string     `json:"from,omitempty"`
+	To       string     `json:"to,omitempty"`
+	Sum      int64      `json:"sum,omitempty"`
+	Account  string     `json:"account,omitempty"`
+	User     string     `json:"user,omitempty"`
+	Balance  int64      `json:"balance"`
+	Message  string     `json:"message,omitempty"`
+	Logs     []LogEntry `json:"logs,omitempty"`
+}
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Кошелёк wallet/main.go: состояние},float=htbp]
+var defaultPeers = []string{
+	"185.104.251.226:9016", // net1.yss.su
+	"185.102.139.161:9016", // net2.yss.su
+	"185.102.139.168:9016", // net3.yss.su
+}
+
+type Wallet struct {
+	account  string
+	user     string
+	password string
+
+	mu      sync.Mutex
+	balance int64
+	logs    []proto.LogEntry
+	peers   map[string]string
+}
+
+var upgrader = websocket.Upgrader{
+	CheckOrigin: func(r *http.Request) bool { return true },
+}
+
+func splitPeers(s string) []string {
+	var out []string
+	for _, p := range strings.Split(s, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Кошелёк wallet/main.go: запуск},float=htbp]
+func main() {
+	account := flag.String("account", "", "номер счёта кошелька")
+	user := flag.String("user", "", "имя пользователя")
+	password := flag.String("password", "", "пароль для входа клиента")
+	amount := flag.Int64("amount", 0, "начальная сумма на счёте")
+	addr := flag.String("addr", ":9016", "адрес прослушивания WebSocket")
+	peersFlag := flag.String("peers", "", "список адресов кошельков через запятую")
+	flag.Parse()
+
+	if *account == "" || *user == "" {
+		log.Fatal("нужны -account и -user")
+	}
+
+	peers := defaultPeers
+	if *peersFlag != "" {
+		peers = splitPeers(*peersFlag)
+	}
+
+	w := &Wallet{
+		account:  *account,
+		user:     *user,
+		password: *password,
+		balance:  *amount,
+		peers:    make(map[string]string),
+	}
+
+	log.Printf("кошелёк запущен: счёт=%s пользователь=%s баланс=%d, слушаю %s",
+		w.account, w.user, w.balance, *addr)
+
+	go w.discover(peers)
+
+	http.HandleFunc("/ws", w.handleWS)
+	if err := http.ListenAndServe(*addr, nil); err != nil {
+		log.Fatalf("не удалось запустить сервер: %v", err)
+	}
+}
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Кошелёк wallet/main.go: обнаружение соседей},float=htbp]
+func (w *Wallet) discover(peers []string) {
+	for round := 0; round < 15; round++ {
+		missing := 0
+		for _, addr := range peers {
+			if w.knowsAddr(addr) {
+				continue
+			}
+			resp, err := rpc(addr, proto.Msg{Type: "info"})
+			if err != nil {
+				missing++
+				continue
+			}
+			if resp.Account == w.account {
+				continue
+			}
+			w.mu.Lock()
+			if w.peers[resp.Account] == "" {
+				w.peers[resp.Account] = addr
+				log.Printf("найден сосед: счёт=%s пользователь=%s адрес=%s",
+					resp.Account, resp.User, addr)
+			}
+			w.mu.Unlock()
+		}
+		if missing == 0 {
+			break
+		}
+		time.Sleep(2 * time.Second)
+	}
+	w.mu.Lock()
+	log.Printf("обнаружение завершено, известно соседей: %d", len(w.peers))
+	w.mu.Unlock()
+}
+
+func (w *Wallet) knowsAddr(addr string) bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	for _, a := range w.peers {
+		if a == addr {
+			return true
+		}
+	}
+	return false
+}
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Кошелёк wallet/main.go: вход и перевод},float=htbp]
+func (w *Wallet) handleWS(rw http.ResponseWriter, r *http.Request) {
+	conn, err := upgrader.Upgrade(rw, r, nil)
+	if err != nil {
+		log.Printf("ошибка upgrade: %v", err)
+		return
+	}
+	defer conn.Close()
+
+	authed := false
+	for {
+		var m proto.Msg
+		if err := conn.ReadJSON(&m); err != nil {
+			return
+		}
+		switch m.Type {
+		case "auth":
+			if m.Password == w.password {
+				authed = true
+				w.mu.Lock()
+				bal := w.balance
+				w.mu.Unlock()
+				writeJSON(conn, proto.Msg{Type: "auth_ok", Account: w.account, User: w.user, Balance: bal})
+				log.Printf("вход клиента успешен")
+			} else {
+				writeJSON(conn, proto.Msg{Type: "error", Message: "неверный пароль"})
+				log.Printf("вход клиента отклонён: неверный пароль")
+			}
+
+		case "transfer":
+			if !authed {
+				writeJSON(conn, proto.Msg{Type: "error", Message: "не авторизован"})
+				continue
+			}
+			bal, err := w.transfer(m.To, m.Sum)
+			if err != nil {
+				writeJSON(conn, proto.Msg{Type: "error", Message: err.Error()})
+			} else {
+				writeJSON(conn, proto.Msg{Type: "transfer_ok", Balance: bal})
+			}
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Кошелёк wallet/main.go: остальные сообщения},float=htbp]
+		case "info":
+			writeJSON(conn, proto.Msg{Type: "info_ok", Account: w.account, User: w.user})
+
+		case "credit":
+			if err := w.credit(m.From, m.To, m.Sum); err != nil {
+				writeJSON(conn, proto.Msg{Type: "error", Message: err.Error()})
+			} else {
+				writeJSON(conn, proto.Msg{Type: "credit_ok"})
+			}
+
+		case "state":
+			w.mu.Lock()
+			resp := proto.Msg{
+				Type: "state_ok", Account: w.account, User: w.user,
+				Balance: w.balance, Logs: append([]proto.LogEntry(nil), w.logs...),
+			}
+			w.mu.Unlock()
+			writeJSON(conn, resp)
+
+		default:
+			writeJSON(conn, proto.Msg{Type: "error", Message: "неизвестный тип сообщения: " + m.Type})
+		}
+	}
+}
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Кошелёк wallet/main.go: перевод},float=htbp]
+func (w *Wallet) transfer(to string, sum int64) (int64, error) {
+	if sum <= 0 {
+		return 0, errMsg("сумма должна быть положительной")
+	}
+	w.mu.Lock()
+	if sum > w.balance {
+		w.mu.Unlock()
+		return 0, errMsg("недостаточно средств")
+	}
+	addr, ok := w.peers[to]
+	w.mu.Unlock()
+	if !ok {
+		return 0, errMsg("неизвестный счёт получателя: " + to)
+	}
+
+	resp, err := rpc(addr, proto.Msg{Type: "credit", From: w.account, To: to, Sum: sum})
+	if err != nil {
+		return 0, errMsg("получатель недоступен: " + err.Error())
+	}
+	if resp.Type != "credit_ok" {
+		return 0, errMsg("получатель отклонил перевод: " + resp.Message)
+	}
+
+	w.mu.Lock()
+	w.balance -= sum
+	w.appendLog(w.account, to, -sum)
+	bal := w.balance
+	w.mu.Unlock()
+	log.Printf("перевод: %s -> %s на %d, остаток %d", w.account, to, sum, bal)
+	return bal, nil
+}
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Кошелёк wallet/main.go: зачисление и журнал},float=htbp]
+func (w *Wallet) credit(from, to string, sum int64) error {
+	if to != w.account {
+		return errMsg("это не мой счёт")
+	}
+	if sum <= 0 {
+		return errMsg("сумма должна быть положительной")
+	}
+	w.mu.Lock()
+	w.balance += sum
+	w.appendLog(from, to, sum)
+	bal := w.balance
+	w.mu.Unlock()
+	log.Printf("зачисление: %s -> %s на %d, остаток %d", from, to, sum, bal)
+	return nil
+}
+
+func (w *Wallet) appendLog(from, to string, sum int64) {
+	w.logs = append(w.logs, proto.LogEntry{
+		From: from, To: to, Sum: sum,
+		Time: time.Now().UTC().Format(time.RFC3339),
+	})
+}
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Кошелёк wallet/main.go: обращение к другому кошельку},float=htbp]
+func rpc(addr string, req proto.Msg) (proto.Msg, error) {
+	conn, _, err := websocket.DefaultDialer.Dial("ws://"+addr+"/ws", nil)
+	if err != nil {
+		return proto.Msg{}, err
+	}
+	defer conn.Close()
+	conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
+	if err := conn.WriteJSON(req); err != nil {
+		return proto.Msg{}, err
+	}
+	conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+	var resp proto.Msg
+	if err := conn.ReadJSON(&resp); err != nil {
+		return proto.Msg{}, err
+	}
+	return resp, nil
+}
+
+func writeJSON(conn *websocket.Conn, m proto.Msg) {
+	conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
+	if err := conn.WriteJSON(m); err != nil {
+		log.Printf("ошибка записи: %v", err)
+	}
+}
+
+type walletError string
+
+func (e walletError) Error() string { return string(e) }
+
+func errMsg(s string) error { return walletError(s) }
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Веб-сервер webserver/main.go},float=htbp]
+package main
+
+import (
+	"flag"
+	"log"
+	"net/http"
+)
+
+func main() {
+	addr := flag.String("addr", ":8080", "адрес прослушивания HTTP")
+	dir := flag.String("dir", "web", "каталог со статикой")
+	flag.Parse()
+
+	log.Printf("раздаю %s на %s (/, /client.html, /dashboard.html)", *dir, *addr)
+	if err := http.ListenAndServe(*addr, http.FileServer(http.Dir(*dir))); err != nil {
+		log.Fatalf("не удалось запустить сервер: %v", err)
+	}
+}
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Сценарий клиента web/client.html: вход},float=htbp]
+var ws = null;
+var DEFAULT_PORT = "9016";
+
+function wsURL(ip) {
+  ip = ip.trim();
+  if (ip.indexOf(":") === -1) ip = ip + ":" + DEFAULT_PORT;
+  return "ws://" + ip + "/ws";
+}
+
+function setMsg(t) { document.getElementById("msg").textContent = t; }
+
+function authorize() {
+  var ip = document.getElementById("ip").value;
+  var password = document.getElementById("password").value;
+  if (!ip) { setMsg("Укажите IP сервера"); return; }
+  setMsg("Подключение...");
+  ws = new WebSocket(wsURL(ip));
+  ws.onopen = function () {
+    ws.send(JSON.stringify({ type: "auth", password: password }));
+  };
+  ws.onerror = function () { setMsg("Не удалось подключиться к " + ip); };
+  ws.onclose = function () {
+    if (document.getElementById("cabinet").style.display !== "none") {
+      setMsg("Соединение закрыто");
+    }
+  };
+  ws.onmessage = onMessage;
+}
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Сценарий клиента web/client.html: ответы кошелька},float=htbp]
+function onMessage(ev) {
+  var m = JSON.parse(ev.data);
+  switch (m.type) {
+    case "auth_ok":
+      document.getElementById("login").style.display = "none";
+      document.getElementById("cabinet").style.display = "";
+      document.getElementById("account").textContent = m.account;
+      document.getElementById("user").textContent = m.user;
+      document.getElementById("balance").textContent = m.balance;
+      setMsg("");
+      requestState();
+      break;
+    case "transfer_ok":
+      document.getElementById("balance").textContent = m.balance;
+      setMsg("Перевод выполнен");
+      requestState();
+      break;
+    case "state_ok":
+      document.getElementById("balance").textContent = m.balance;
+      renderLog(m.logs || []);
+      break;
+    case "error":
+      setMsg("Ошибка: " + m.message);
+      break;
+  }
+}
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Сценарий клиента web/client.html: перевод и журнал},float=htbp]
+function send() {
+  var to = document.getElementById("to").value.trim();
+  var sum = parseInt(document.getElementById("amount").value, 10);
+  if (!to || !sum || sum <= 0) { setMsg("Укажите счёт и положительную сумму"); return; }
+  ws.send(JSON.stringify({ type: "transfer", to: to, sum: sum }));
+}
+
+function requestState() {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "state" }));
+}
+setInterval(requestState, 2000);
+
+function renderLog(logs) {
+  var t = document.getElementById("log");
+  t.innerHTML = "<tr><th>Время</th><th>От</th><th>Кому</th><th>Сумма</th></tr>";
+  for (var i = logs.length - 1; i >= 0; i--) {
+    var e = logs[i];
+    var row = t.insertRow(-1);
+    row.insertCell(-1).textContent = e.timestamp;
+    row.insertCell(-1).textContent = e.from;
+    row.insertCell(-1).textContent = e.to;
+    row.insertCell(-1).textContent = e.sum;
+  }
+}
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Сценарий дашборда web/dashboard.html: подключение и опрос},float=htbp]
+var conns = {};
+var states = {};
+var baseline = null;
+var prevCount = 0;
+
+function connectAll() {
+  for (var u in conns) { try { conns[u].close(); } catch (e) {} }
+  conns = {}; states = {}; baseline = null;
+
+  var urls = document.getElementById("peers").value.split("\n");
+  urls.forEach(function (raw) {
+    var addr = raw.trim();
+    if (!addr) return;
+    var url = "ws://" + addr + "/ws";
+    var ws = new WebSocket(url);
+    ws.onmessage = function (ev) {
+      var m = JSON.parse(ev.data);
+      if (m.type === "state_ok") {
+        states[m.account] = { user: m.user, balance: m.balance, logs: m.logs || [] };
+      }
+    };
+    conns[url] = ws;
+  });
+}
+
+setInterval(function () {
+  for (var u in conns) {
+    var ws = conns[u];
+    if (ws.readyState === 1) ws.send(JSON.stringify({ type: "state" }));
+  }
+  render();
+}, 2000);
+
+connectAll();
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Сценарий дашборда web/dashboard.html: балансы и сумма},float=htbp]
+function render() {
+  var accs = Object.keys(states).sort();
+
+  var at = document.getElementById("accounts");
+  at.innerHTML = "<tr><th>Счёт</th><th>Пользователь</th><th>Баланс</th></tr>";
+  var total = 0;
+  accs.forEach(function (a) {
+    var s = states[a];
+    total += s.balance;
+    var row = at.insertRow(-1);
+    row.insertCell(-1).textContent = a;
+    row.insertCell(-1).textContent = s.user;
+    row.insertCell(-1).textContent = s.balance;
+  });
+
+  document.getElementById("total").textContent = total;
+  if (baseline === null && accs.length > 0) {
+    baseline = total;
+    document.getElementById("baseline").textContent = baseline;
+  }
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Сценарий дашборда web/dashboard.html: переводы и интенсивность},float=htbp]
+  var credits = [];
+  accs.forEach(function (a) {
+    states[a].logs.forEach(function (e) {
+      if (e.sum > 0) credits.push(e);
+    });
+  });
+  credits.sort(function (x, y) { return x.timestamp < y.timestamp ? -1 : 1; });
+
+  document.getElementById("count").textContent = credits.length;
+  var rate = ((credits.length - prevCount) / 2).toFixed(1);
+  if (rate < 0) rate = 0;
+  document.getElementById("rate").textContent = rate;
+  prevCount = credits.length;
+
+  var tt = document.getElementById("transfers");
+  tt.innerHTML = "<tr><th>Время</th><th>От</th><th>Кому</th><th>Сумма</th></tr>";
+  for (var i = credits.length - 1; i >= 0; i--) {
+    var e = credits[i];
+    var row = tt.insertRow(-1);
+    row.insertCell(-1).textContent = e.timestamp;
+    row.insertCell(-1).textContent = e.from;
+    row.insertCell(-1).textContent = e.to;
+    row.insertCell(-1).textContent = e.sum;
+  }
+}
+\end{lstlisting}
+
+\section{Результат работы}
+
+Кошельки собраны статическими бинарниками командой \texttt{\small make linux} и запущены на трёх серверах из таблицы 1 в сессиях tmux. Веб"=сервер на net1 отдаёт клиент по адресу \texttt{\small http:\allowbreak /\allowbreak /\allowbreak net1.\allowbreak yss.\allowbreak su:\allowbreak 8080/\allowbreak client.\allowbreak html} и дашборд по адресу \texttt{\small http:\allowbreak /\allowbreak /\allowbreak net1.\allowbreak yss.\allowbreak su:\allowbreak 8080/\allowbreak dashboard.\allowbreak html}.
+
+При старте каждый кошелёк опросил серверы из списка и нашёл двух соседей. Журнал запуска кошелька \texttt{\small eric} на net1 приведён в листинге 17.
+
+\begin{lstlisting}[caption={Журнал запуска кошелька eric},float=htbp]
+кошелёк запущен: счёт=eric пользователь=eric баланс=1000, слушаю :9016
+найден сосед: счёт=iki пользователь=iki адрес=185.102.139.161:9016
+найден сосед: счёт=DP пользователь=DP адрес=net11.yss.su:9016
+обнаружение завершено, известно соседей: 2
+\end{lstlisting}
+
+Проверка через клиент:
+
+\begin{enumerate}
+  \item Вход с неверным паролем отклоняется с сообщением «неверный пароль», с паролем \texttt{\small bibbob} открывается личный кабинет со счётом, балансом и журналом.
+  \item Перевод со счёта \texttt{\small eric} на счёт \texttt{\small DP} проходит между разными серверами: баланс \texttt{\small eric} уменьшается на сумму перевода, баланс \texttt{\small DP} увеличивается на неё же. В журнале \texttt{\small eric} появляется запись с отрицательной суммой, в журнале \texttt{\small DP} — с положительной.
+  \item Перевод на несуществующий счёт завершается ошибкой «неизвестный счёт получателя», перевод больше остатка — ошибкой «недостаточно средств», баланс при этом не меняется.
+  \item Перевод всей суммы обнуляет баланс, дальнейшие переводы с этого счёта отклоняются.
+\end{enumerate}
+
+Дашборд подключается ко всем трём кошелькам и раз в две секунды запрашивает их состояние. Он показывает балансы счетов, список переводов, их число и интенсивность в операциях в секунду, а также сумму денег в системе. При переводах между счетами сумма остаётся равной начальной: 3000.
+
+\end{document}
