@@ -1,10 +1,10 @@
 # net-lab16
 
-| Кошелёк | Сервер | IP |
-|---|---|---|
-| `eric` | net1.yss.su | 185.104.251.226 |
-| `iki` | net2.yss.su | 185.102.139.161 |
-| `DP` | net11.yss.su | 45.9.75.158 |
+| Кошелёк | Сервер       | IP              |
+| ------- | ------------ | --------------- |
+| `eric`  | net1.yss.su  | 185.104.251.226 |
+| `iki`   | net2.yss.su  | 185.102.139.161 |
+| `DP`    | net11.yss.su | 45.9.75.158     |
 
 Перезапуск кошельков:
 
@@ -26,13 +26,9 @@ ssh root@net1.yss.su "tmux kill-session -t web 2>/dev/null; cd /root/lab16 && tm
 ssh -t root@net1.yss.su tmux attach -t wallet
 ```
 
-## Атакер (флуд DP по 200 каждые 2 с)
-
-Собрать локально и запустить прямо в консоли (бьёт по кошельку DP):
+## Атакер
 
 ```
 make build
 ./bin/attacker -target 45.9.75.158:9016 -to DP -sum 200 -interval 2s
 ```
-
-Остановка — Ctrl-C.
