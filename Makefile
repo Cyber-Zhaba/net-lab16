@@ -8,11 +8,12 @@ build: tidy
 	go build -o bin/webserver  ./webserver
 
 # Сборка под VDS (linux/amd64) в bin/linux/.
+# CGO_ENABLED=0 — статический бинарник без завязки на версию glibc сервера.
 linux: tidy
 	mkdir -p bin/linux
-	GOOS=linux GOARCH=amd64 go build -o bin/linux/wallet    ./wallet
-	GOOS=linux GOARCH=amd64 go build -o bin/linux/attacker  ./attacker
-	GOOS=linux GOARCH=amd64 go build -o bin/linux/webserver ./webserver
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o bin/linux/wallet    ./wallet
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o bin/linux/attacker  ./attacker
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o bin/linux/webserver ./webserver
 
 tidy:
 	go mod tidy
