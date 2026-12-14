@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | `eric` | eric | `bibbob` | net1.yss.su | 185.104.251.226:9016 |
 | `iki`  | iki  | `bibbob` | net2.yss.su | 185.102.139.161:9016 |
-| `DP`   | DP   | `bibbob` | net3.yss.su | 185.102.139.168:9016 |
+| `DP`   | DP   | `bibbob` | net11.yss.su | 45.9.75.158:9016 |
 
 Веб-сервер (клиент + дашборд): `http://net1.yss.su:8080/`.
 
