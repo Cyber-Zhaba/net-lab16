@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Кошелёк — клиент</title>
+</head>
+<body>
+
+<h1>Кошелёк</h1>
+
+<!-- Экран входа -->
+<div id="login">
+  <h2>Вход</h2>
+  <p>
+    IP сервера (кошелька):<br>
+    <input id="ip" size="30" placeholder="82.115.222.31 или 127.0.0.1:9016">
+  </p>
+  <p>
+    Пароль:<br>
+    <input id="password" type="password" size="30">
+  </p>
+  <p><button onclick="authorize()">Authorize</button></p>
+</div>
+
+<!-- Личный кабинет -->
+<div id="cabinet" style="display:none">
+  <h2>Личный кабинет</h2>
+  <p>Счёт: <b id="account"></b> &nbsp; Пользователь: <b id="user"></b></p>
+  <p>Баланс: <b id="balance"></b></p>
+
+  <h3>Перевод</h3>
+  <p>
+    Номер счёта получателя:<br>
+    <input id="to" size="30">
+  </p>
+  <p>
+    Количество:<br>
+    <input id="amount" type="number" min="1" size="30">
+  </p>
+  <p><button onclick="send()">Отправить</button></p>
+
+  <h3>Журнал</h3>
+  <table border="1" id="log">
+    <tr><th>Время</th><th>От</th><th>Кому</th><th>Сумма</th></tr>
+  </table>
+</div>
+
+<p id="msg" style="color:red"></p>
+
+<script>
+var ws = null;
+var DEFAULT_PORT = "9016";
+
+function wsURL(ip) {
+  ip = ip.trim();
+  if (ip.indexOf(":") === -1) ip = ip + ":" + DEFAULT_PORT;
+  return "ws://" + ip + "/ws";
+}
+
+function setMsg(t) { document.getElementById("msg").textContent = t; }
+
+function authorize() {
+  var ip = document.getElementById("ip").value;
+  var password = document.getElementById("password").value;
+  if (!ip) { setMsg("Укажите IP сервера"); return; }
+  setMsg("Подключение...");
+  ws = new WebSocket(wsURL(ip));
+  ws.onopen = function () {
+    ws.send(JSON.stringify({ type: "auth", password: password }));
+  };
+  ws.onerror = function () { setMsg("Не удалось подключиться к " + ip); };
+  ws.onclose = function () {
+    if (document.getElementById("cabinet").style.display !== "none") {
+      setMsg("Соединение закрыто");
+    }
+  };
+  ws.onmessage = onMessage;
+}
+
+function onMessage(ev) {
+  var m = JSON.parse(ev.data);
+  switch (m.type) {
+    case "auth_ok":
+      document.getElementById("login").style.display = "none";
+      document.getElementById("cabinet").style.display = "";
+      document.getElementById("account").textContent = m.account;
+      document.getElementById("user").textContent = m.user;
+      document.getElementById("balance").textContent = m.balance;
+      setMsg("");
+      requestState();
+      break;
+    case "transfer_ok":
+      document.getElementById("balance").textContent = m.balance;
+      setMsg("Перевод выполнен");
+      requestState();
+      break;
+    case "state_ok":
+      document.getElementById("balance").textContent = m.balance;
+      renderLog(m.logs || []);
+      break;
+    case "error":
+      setMsg("Ошибка: " + m.message);
+      break;
+  }
+}
+
+function send() {
+  var to = document.getElementById("to").value.trim();
+  var sum = parseInt(document.getElementById("amount").value, 10);
+  if (!to || !sum || sum <= 0) { setMsg("Укажите счёт и положительную сумму"); return; }
+  ws.send(JSON.stringify({ type: "transfer", to: to, sum: sum }));
+}
+
+// Журнал кошелька берём отдельным запросом state, чтобы видеть и входящие
+// переводы (в т.ч. от атакующей программы), а не только свои отправки.
+function requestState() {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "state" }));
+}
+setInterval(requestState, 2000);
+
+function renderLog(logs) {
+  var t = document.getElementById("log");
+  t.innerHTML = "<tr><th>Время</th><th>От</th><th>Кому</th><th>Сумма</th></tr>";
+  for (var i = logs.length - 1; i >= 0; i--) {
+    var e = logs[i];
+    var row = t.insertRow(-1);
+    row.insertCell(-1).textContent = e.timestamp;
+    row.insertCell(-1).textContent = e.from;
+    row.insertCell(-1).textContent = e.to;
+    row.insertCell(-1).textContent = e.sum;
+  }
+}
+</script>
+
+</body>
+</html>
