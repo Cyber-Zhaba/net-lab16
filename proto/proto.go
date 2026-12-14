@@ -15,7 +15,7 @@ type Msg struct {
 	Sum      int64      `json:"sum,omitempty"`
 	Account  string     `json:"account,omitempty"`
 	User     string     `json:"user,omitempty"`
-	Balance  int64      `json:"balance,omitempty"`
+	Balance  int64      `json:"balance"`
 	Message  string     `json:"message,omitempty"`
 	Logs     []LogEntry `json:"logs,omitempty"`
 }
